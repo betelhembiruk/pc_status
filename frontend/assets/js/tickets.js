@@ -32,8 +32,6 @@ function loadTickets() {
         });
 }
 
-// initial load
 loadTickets();
 
-// auto refresh every 5 seconds
 setInterval(loadTickets, 5000);

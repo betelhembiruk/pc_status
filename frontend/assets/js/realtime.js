@@ -41,11 +41,10 @@ function loadTickets() {
     });
 }
 
-// INITIAL LOAD
+
 loadStats();
 loadTickets();
 
-// REAL-TIME LOOP (EVERY 5 SECONDS)
 setInterval(() => {
     loadStats();
     loadTickets();

@@ -1,12 +1,105 @@
+
+
 <?php
+
+
+
+
 session_start();
 
-// destroy all session data
+
+
+
+// Remove all session variables
+
 $_SESSION = [];
-session_unset();
+
+
+
+
+
+
+
+// Delete session cookie
+
+if (ini_get("session.use_cookies")) {
+
+
+
+
+    $params = session_get_cookie_params();
+
+
+
+
+    setcookie(
+
+        session_name(),
+
+        '',
+
+        time() - 42000,
+
+        $params["path"],
+
+        $params["domain"],
+
+        $params["secure"],
+
+        $params["httponly"]
+
+    );
+
+}
+
+
+
+
+
+
+
+// Destroy session
+
 session_destroy();
 
-// redirect to login page
-header("Location: /projects/PC_STATUS/frontend/login.php");
-exit;
+
+
+
+
+
+
+// Redirect
+
+if (isset($_GET['timeout']))
+{
+
+
+
+
+    header("Location: /projects/PC_STATUS/frontend/login.php?timeout=1");
+
+
+
+
+} else {
+
+
+
+
+    header("Location: /projects/PC_STATUS/frontend/login.php");
+
+
+
+
+}
+
+
+
+
+exit();
+
+
+
+
 ?>
+

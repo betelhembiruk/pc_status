@@ -6,7 +6,7 @@ error_reporting(E_ALL);
 
 require_once $_SERVER['DOCUMENT_ROOT'] . "/projects/PC_STATUS/config/db.php";
 
-/* Only allow POST requests */
+
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     echo json_encode([
         "success" => false,
@@ -15,7 +15,7 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     exit;
 }
 
-/* Get user ID */
+
 $id = $_POST['id'] ?? null;
 
 if (!$id || !is_numeric($id)) {
@@ -28,7 +28,7 @@ if (!$id || !is_numeric($id)) {
 
 $id = (int)$id;
 
-/* Get current status */
+
 $stmt = $conn->prepare("SELECT status FROM users WHERE id = ?");
 if (!$stmt) {
     echo json_encode([
@@ -51,11 +51,11 @@ if (!$user) {
     exit;
 }
 
-/* Determine new status */
+
 $currentStatus = $user['status'] ?? 'active';
 $newStatus = ($currentStatus === 'active') ? 'disabled' : 'active';
 
-/* Update status */
+
 $update = $conn->prepare("UPDATE users SET status = ? WHERE id = ?");
 if (!$update) {
     echo json_encode([

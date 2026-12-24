@@ -7,7 +7,6 @@ error_reporting(E_ALL);
 
 require_once $_SERVER['DOCUMENT_ROOT'] . "/projects/PC_STATUS/config/db.php";
 
-/* ================= READ JSON INPUT ================= */
 $data = json_decode(file_get_contents("php://input"), true);
 
 if (!is_array($data)) {
@@ -29,7 +28,6 @@ if ($full_name === "" || $password === "") {
     exit;
 }
 
-/* ================= FIND USER ================= */
 $stmt = $conn->prepare("SELECT * FROM users WHERE full_name = ?");
 $stmt->bind_param("s", $full_name);
 $stmt->execute();
@@ -44,22 +42,16 @@ if (!$user) {
     exit;
 }
 
-/* ================= CHECK ACCOUNT STATUS ================= */
-/*
-If status is "disabled", prevent login.
-If status is NULL or empty, treat it as "active".
-*/
 $status = strtolower(trim($user["status"] ?? "active"));
 
 if ($status === "disabled") {
     echo json_encode([
         "success" => false,
-        "message" => "Account disabled. Please contact the administrator."
+        "message" => "Account disabled"
     ]);
     exit;
 }
 
-/* ================= PASSWORD CHECK ================= */
 if ($password !== $user["password"]) {
     echo json_encode([
         "success" => false,
@@ -68,26 +60,22 @@ if ($password !== $user["password"]) {
     exit;
 }
 
-/* ================= SESSION ================= */
 $_SESSION["user"] = $user;
 
-/* ================= UPDATE LAST LOGIN ================= */
 $update = $conn->prepare("UPDATE users SET last_login = NOW() WHERE id = ?");
 $update->bind_param("i", $user["id"]);
 $update->execute();
 $update->close();
 
-/* ================= DASHBOARD ROUTE ================= */
-if ($user["role"] === "super_admin" || $user["role"] === "admin") {
-    $dashboard = "/projects/PC_STATUS/frontend/pages/dashboard.php";
-} else {
-    $dashboard = "/projects/PC_STATUS/frontend/pages/user-dashboard.php";
-}
+$dashboard = ($user["role"] === "user")
+    ? "/projects/PC_STATUS/frontend/pages/user-dashboard.php"
+    : "/projects/PC_STATUS/frontend/pages/dashboard.php";
 
-/* ================= RESPONSE ================= */
+$mustChange = ((int)$user["must_change_password"] === 1);
+
 echo json_encode([
     "success" => true,
-    "must_change_password" => ((int)($user["must_change_password"] ?? 0) === 1),
+    "must_change_password" => $mustChange,
     "dashboard" => $dashboard,
     "user" => [
         "id" => $user["id"],

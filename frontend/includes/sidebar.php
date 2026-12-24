@@ -10,95 +10,251 @@ if (!$user) {
     exit;
 }
 
-$role = $user['role'];
+$role = $user['role'] ?? 'user';
+
+$currentPage = basename($_SERVER['PHP_SELF']);
+
+function isActive($page)
+{
+    global $currentPage;
+    return $currentPage === $page ? 'active' : '';
+}
 ?>
 
 <style>
 .sidebar {
-    width: 220px;
+    width: 230px;
     min-height: 100vh;
-    background: #111;
+    background: linear-gradient(180deg, #69236c 0%, #4b1a4d 100%);
     color: white;
-    padding: 20px;
+    padding: 20px 15px;
     position: fixed;
     top: 0;
     left: 0;
+    z-index: 1000;
+    overflow-y: auto;
+    transition: transform 0.3s ease;
+    box-sizing: border-box;
+    box-shadow: 4px 0 15px rgba(0, 0, 0, 0.15);
 }
 
-.sidebar h2 {
-    margin-bottom: 20px;
+
+.sidebar-brand {
+    text-align: center;
+    margin-bottom: 30px;
+    padding-bottom: 20px;
+    border-bottom: 1px solid rgba(255,255,255,0.15);
+}
+
+.sidebar-brand h2 {
+    margin: 0;
+    font-size: 22px;
+    font-weight: 700;
+    color: #ffffff;
+    line-height: 1.3;
+}
+
+.sidebar-brand p {
+    margin: 8px 0 0;
+    font-size: 12px;
+    color: rgba(255,255,255,0.75);
+}
+
+.sidebar-section {
+    margin: 20px 0 10px;
+    padding-left: 10px;
+    font-size: 11px;
+    font-weight: bold;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    color: rgba(255,255,255,0.65);
 }
 
 .sidebar a {
-    display: block;
-    padding: 10px;
-    border-radius: 6px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 12px 14px;
+    border-radius: 8px;
     text-decoration: none;
-    color: white;
-    margin-bottom: 10px;
+    color: rgba(255,255,255,0.9);
+    margin-bottom: 6px;
+    transition: all 0.25s ease;
+    font-size: 14px;
+    font-weight: 500;
 }
+
 
 .sidebar a:hover {
-    background: #333;
+    background: rgba(255,255,255,0.12);
+    transform: translateX(4px);
 }
 
-.logout-btn {
-    width: 100%;
-    padding: 10px;
-    background: red;
+
+.sidebar a.active {
+    background: #ffffff;
+    color: #69236c;
+    font-weight: 700;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+}
+
+
+.sidebar-icon {
+    width: 20px;
+    text-align: center;
+    flex-shrink: 0;
+}
+
+
+.sidebar-user {
+    margin-top: 30px;
+    padding: 15px;
+    border-radius: 10px;
+    background: rgba(255,255,255,0.08);
+    border: 1px solid rgba(255,255,255,0.08);
+    font-size: 13px;
+}
+
+.sidebar-user strong {
+    display: block;
+    margin-bottom: 4px;
+    color: #fff;
+}
+
+.sidebar-user small {
+    color: rgba(255,255,255,0.75);
+    text-transform: capitalize;
+}
+
+
+.sidebar-toggle {
+    display: none;
+    position: fixed;
+    top: 15px;
+    left: 15px;
+    z-index: 1100;
+    background: #69236c;
     color: white;
     border: none;
-    border-radius: 6px;
+    padding: 10px 14px;
+    border-radius: 8px;
+    cursor: pointer;
+    font-size: 20px;
+    box-shadow: 0 4px 10px rgba(0,0,0,0.25);
+}
+
+
+.sidebar-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.5);
+    z-index: 999;
+}
+
+.sidebar-overlay.show {
+    display: block;
+}
+
+@media (max-width: 768px) {
+    .sidebar {
+        transform: translateX(-100%);
+        width: 260px;
+    }
+
+    .sidebar.open {
+        transform: translateX(0);
+    }
+
+    .sidebar-toggle {
+        display: block;
+    }
 }
 </style>
 
-<div class="sidebar">
+<button class="sidebar-toggle" onclick="toggleSidebar()">
+    ☰
+</button>
 
-    <h2>IT Panel</h2>
+<div id="sidebarOverlay" class="sidebar-overlay" onclick="closeSidebar()"></div>
 
-    <!-- ================= ADMIN / SUPER ADMIN ================= -->
+<div id="sidebar" class="sidebar">
+
+    <div class="sidebar-brand">
+        <h2>Arada District IT</h2>
+       
+    </div>
+
+    <div class="sidebar-section">Navigation</div>
+
     <?php if ($role === "admin" || $role === "super_admin"): ?>
 
-        <a href="/projects/PC_STATUS/frontend/pages/dashboard.php">
+        <a href="/projects/PC_STATUS/frontend/pages/dashboard.php"
+           class="<?= isActive('dashboard.php') ?>">
+            <span class="sidebar-icon">📊</span>
             Dashboard
         </a>
 
-        <a href="/projects/PC_STATUS/frontend/pages/tickets.php">
+        <a href="/projects/PC_STATUS/frontend/pages/tickets.php"
+           class="<?= isActive('tickets.php') ?>">
+            <span class="sidebar-icon">🎫</span>
             All Tickets
         </a>
 
-        <a href="/projects/PC_STATUS/frontend/pages/create-tickets.php">
+        <a href="/projects/PC_STATUS/frontend/pages/create-tickets.php"
+           class="<?= isActive('create-tickets.php') ?>">
+            <span class="sidebar-icon">➕</span>
             New Ticket
         </a>
 
         <?php if ($role === "super_admin"): ?>
-            <a href="/projects/PC_STATUS/frontend/pages/users.php">
+            <a href="/projects/PC_STATUS/frontend/pages/users.php"
+               class="<?= isActive('users.php') ?>">
+                <span class="sidebar-icon">👥</span>
                 Users
             </a>
         <?php endif; ?>
 
-    <!-- ================= USER ================= -->
     <?php else: ?>
 
-        <a href="/projects/PC_STATUS/frontend/pages/user-dashboard.php">
+        <a href="/projects/PC_STATUS/frontend/pages/user-dashboard.php"
+           class="<?= isActive('user-dashboard.php') ?>">
+            <span class="sidebar-icon">📊</span>
             Dashboard
         </a>
 
-        <a href="/projects/PC_STATUS/frontend/pages/tickets.php">
-        Tickets
+        <a href="/projects/PC_STATUS/frontend/pages/tickets.php"
+           class="<?= isActive('tickets.php') ?>">
+            <span class="sidebar-icon">🎫</span>
+            ALL Tickets
         </a>
 
-        <a href="/projects/PC_STATUS/frontend/pages/create-tickets.php">
+        <a href="/projects/PC_STATUS/frontend/pages/create-tickets.php"
+           class="<?= isActive('create-tickets.php') ?>">
+            <span class="sidebar-icon">➕</span>
             New Ticket
         </a>
 
     <?php endif; ?>
 
-    <br><br>
-
-    <!-- LOGOUT -->
-    <form method="POST" action="/projects/PC_STATUS/backend/api/auth/logout.php">
-        <button class="logout-btn">Logout</button>
-    </form>
+   
 
 </div>
+
+<script>
+function toggleSidebar() {
+    document.getElementById("sidebar").classList.toggle("open");
+    document.getElementById("sidebarOverlay").classList.toggle("show");
+}
+
+function closeSidebar() {
+    document.getElementById("sidebar").classList.remove("open");
+    document.getElementById("sidebarOverlay").classList.remove("show");
+}
+
+window.addEventListener("resize", function () {
+    if (window.innerWidth > 768) {
+        closeSidebar();
+    }
+});
+</script>

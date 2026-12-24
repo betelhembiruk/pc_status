@@ -2,10 +2,10 @@
 session_start();
 include "../includes/header.php";
 include "../includes/sidebar.php";
+include "../includes/topbar.php";
 
 require_once $_SERVER['DOCUMENT_ROOT'] . "/projects/PC_STATUS/config/db.php";
 
-/* ================= USER CHECK ================= */
 $user = $_SESSION['user'] ?? null;
 
 if (!$user) {
@@ -18,7 +18,6 @@ $userId = $user['id'];
 
 $id = $_GET['id'] ?? 0;
 
-/* ================= GET TICKET ================= */
 $stmt = $conn->prepare("SELECT * FROM tickets WHERE id = ?");
 $stmt->bind_param("i", $id);
 $stmt->execute();
@@ -29,144 +28,220 @@ if (!$ticket) {
     exit;
 }
 
-/* ================= SECURITY ================= */
 if ($role === "user" && $ticket['assigned_to'] != $userId) {
     echo "You are not allowed to access this ticket.";
     exit;
 }
+
+// Lock ticket if it is closed and a signed document exists
+$isLocked = (
+    $ticket['status'] === 'Closed' &&
+    !empty($ticket['signed_document'])
+);
+
+
 ?>
 
-<div style="margin-left:220px; padding:20px; background:#f3f4f6; min-height:100vh;">
-    <h2 style="color:#95298e;">Ticket View / Edit</h2>
+<style>
+.ticket-page {
+    margin-left: 220px;
+    padding: 20px;
+    background: #f3f4f6;
+    min-height: 100vh;
+}
 
-    <form id="ticketForm" enctype="multipart/form-data">
+@media (max-width: 768px) {
+    .ticket-page {
+        margin-left: 0;
+        padding: 15px;
+    }
+}
+
+.ticket-title {
+    color: #95298e;
+    font-size: 24px;
+    margin-bottom: 20px;
+}
+
+.ticket-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+    gap: 20px;
+}
+
+.card {
+    background: white;
+    padding: 18px;
+    border-radius: 12px;
+    box-shadow: 0 4px 15px rgba(0,0,0,0.05);
+}
+
+.card h3 {
+    margin-bottom: 12px;
+    color: #69236c;
+    font-size: 18px;
+}
+
+input, select, textarea {
+    width: 100%;
+    padding: 10px;
+    margin-bottom: 10px;
+    border-radius: 8px;
+    border: 1px solid #e5e7eb;
+    outline: none;
+}
+
+textarea {
+    min-height: 120px;
+}
+
+button {
+    background: #95298e;
+    color: white;
+    padding: 14px;
+    border: none;
+    border-radius: 10px;
+    width: 100%;
+    font-weight: bold;
+    cursor: pointer;
+}
+
+.return-info {
+    background: #f9fafb;
+    padding: 10px;
+    border-radius: 8px;
+    border: 1px dashed #ccc;
+    font-size: 13px;
+    margin-top: 10px;
+}
+</style>
+
+<div class="ticket-page">
+
+    <h2 class="ticket-title">Ticket View / Edit</h2>
+    <?php if ($isLocked): ?>
+<div style="
+background:#dcfce7;
+border:1px solid #16a34a;
+padding:15px;
+margin-bottom:20px;
+border-radius:10px;
+color:#166534;
+font-weight:bold;">
+🔒 This ticket has been completed .
+No further modifications are allowed.
+</div>
+<?php endif; ?>
+
+   
+<form id="ticketForm" enctype="multipart/form-data">
+
+<?php if($isLocked): ?>
+<fieldset disabled>
+<?php endif; ?>
+
+
         <input type="hidden" name="id" value="<?= $ticket['id'] ?>">
 
-        <div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(320px,1fr)); gap:20px;">
+        <div class="ticket-grid">
 
-            <!-- BASIC INFORMATION -->
-            <div style="background:white;padding:20px;border-radius:10px;">
+            <div class="card">
                 <h3>Basic Information</h3>
 
                 <input name="serialNumber" placeholder="Serial Number"
-                    value="<?= htmlspecialchars($ticket['serialNumber'] ?? '') ?>"
-                    style="width:100%;padding:8px;margin-bottom:10px;">
+                    value="<?= htmlspecialchars($ticket['serialNumber'] ?? '') ?>">
 
                 <input name="tagNumber" placeholder="Tag Number"
-                    value="<?= htmlspecialchars($ticket['tagNumber'] ?? '') ?>"
-                    style="width:100%;padding:8px;margin-bottom:10px;">
+                    value="<?= htmlspecialchars($ticket['tagNumber'] ?? '') ?>">
 
                 <input name="pcModel" placeholder="PC Model"
-                    value="<?= htmlspecialchars($ticket['pcModel'] ?? '') ?>"
-                    style="width:100%;padding:8px;margin-bottom:10px;">
+                    value="<?= htmlspecialchars($ticket['pcModel'] ?? '') ?>">
 
                 <input name="branch" placeholder="Branch"
-                    value="<?= htmlspecialchars($ticket['branch'] ?? '') ?>"
-                    style="width:100%;padding:8px;margin-bottom:10px;">
+                    value="<?= htmlspecialchars($ticket['branch'] ?? '') ?>">
 
                 <input name="problem" placeholder="Problem"
-                    value="<?= htmlspecialchars($ticket['issue'] ?? '') ?>"
-                    style="width:100%;padding:8px;margin-bottom:10px;">
+                    value="<?= htmlspecialchars($ticket['issue'] ?? '') ?>">
 
-                <input name="phone" placeholder="Phone"
-                    value="<?= htmlspecialchars($ticket['phone'] ?? '') ?>"
-                    style="width:100%;padding:8px;margin-bottom:10px;">
+                <input name="broughtByPhone" placeholder="Phone"
+                    value="<?= htmlspecialchars($ticket['broughtByPhone'] ?? '') ?>">
 
                 <input name="broughtBy" placeholder="Brought By"
-                    value="<?= htmlspecialchars($ticket['broughtBy'] ?? '') ?>"
-                    style="width:100%;padding:8px;">
+                    value="<?= htmlspecialchars($ticket['broughtBy'] ?? '') ?>">
             </div>
 
-            <!-- RETURN DETAILS -->
-            <div style="background:white;padding:20px;border-radius:10px;">
+            <div class="card">
                 <h3>Return Details</h3>
 
                 <label>Status</label>
-                <select name="status" style="width:100%;padding:8px;margin-bottom:10px;">
+                <select name="status">
                     <option value="Pending" <?= ($ticket['status'] ?? '') === "Pending" ? "selected" : "" ?>>Pending</option>
                     <option value="Active" <?= ($ticket['status'] ?? '') === "Active" ? "selected" : "" ?>>Active</option>
                     <option value="Closed" <?= ($ticket['status'] ?? '') === "Closed" ? "selected" : "" ?>>Closed</option>
                 </select>
 
-                <label>Returned By</label>
-                <select name="returnedByType" style="width:100%;padding:8px;margin-bottom:10px;">
-                    <option value="">Select Returned By</option>
+                <label>Returned By Type</label>
+                <select name="returnedByType">
+                    <option value="">Select</option>
                     <option value="Car" <?= ($ticket['returnedByType'] ?? '') === "Car" ? "selected" : "" ?>>Car</option>
                     <option value="IT Department" <?= ($ticket['returnedByType'] ?? '') === "IT Department" ? "selected" : "" ?>>IT Department</option>
                     <option value="Branch" <?= ($ticket['returnedByType'] ?? '') === "Branch" ? "selected" : "" ?>>Branch</option>
                 </select>
 
                 <input name="returnedByName"
-                    placeholder="Person Name"
-                    value="<?= htmlspecialchars($ticket['returnedByName'] ?? '') ?>"
-                    style="width:100%;padding:8px;margin-bottom:10px;">
+                    placeholder="Returned By Name"
+                    value="<?= htmlspecialchars($ticket['returnedByName'] ?? '') ?>">
 
                 <input name="returnedByPhone"
-                    placeholder="Phone Number"
-                    value="<?= htmlspecialchars($ticket['returnedByPhone'] ?? '') ?>"
-                    style="width:100%;padding:8px;margin-bottom:10px;">
+                    placeholder="Returned By Phone"
+                    value="<?= htmlspecialchars($ticket['returnedByPhone'] ?? '') ?>">
 
-                <label>Signed Return Document</label>
-                <input type="file"
-                    name="signed_document"
-                    accept=".pdf,.jpg,.jpeg,.png"
-                    style="width:100%;padding:8px;margin-bottom:10px;">
+                
+
+                    <?php if(!$isLocked): ?>
+
+<label>Signed Document</label>
+<input type="file" name="signed_document">
+
+<?php endif; ?>
+
 
                 <?php if (!empty($ticket['signed_document'])): ?>
                     <a href="/projects/PC_STATUS/<?= htmlspecialchars($ticket['signed_document']) ?>"
                        target="_blank"
-                       style="color:#2563eb;font-weight:bold;text-decoration:none;">
-                        View Current Signed Document
+                       style="color:#2563eb;font-weight:bold;">
+                        View Current Document
                     </a>
-                <?php else: ?>
-                    <span style="color:gray;">No document uploaded.</span>
                 <?php endif; ?>
             </div>
 
-            <!-- MAINTENANCE -->
-            <!-- MAINTENANCE -->
-<div style="background:white;padding:15px;border-radius:10px;">
-    <h3>Maintenance</h3>
+            <div class="card">
+                <h3>Maintenance</h3>
 
-    <label><strong>Maintenance Status</strong></label><br><br>
+                <label>Maintenance Status</label>
+                <select name="maintenanceStatus">
+                    <option value="">Select</option>
+                    <option value="Under Maintenance" <?= ($ticket['maintenanceStatus'] ?? '') === 'Under Maintenance' ? 'selected' : '' ?>>Under Maintenance</option>
+                    <option value="Maintained" <?= ($ticket['maintenanceStatus'] ?? '') === 'Maintained' ? 'selected' : '' ?>>Maintained</option>
+                    <option value="Not Maintained" <?= ($ticket['maintenanceStatus'] ?? '') === 'Not Maintained' ? 'selected' : '' ?>>Not Maintained</option>
+                </select>
 
-    <select name="maintenanceStatus" style="width:100%;padding:8px;">
-        <option value="">-- Select Maintenance Status --</option>
+                <textarea name="maintenanceDescription"
+                    placeholder="Maintenance description..."><?= htmlspecialchars($ticket['maintenanceDescription'] ?? '') ?></textarea>
+            </div>
 
-        <option value="Under Maintenance"
-            <?= ($ticket['maintenanceStatus'] ?? '') === 'Under Maintenance' ? 'selected' : '' ?>>
-            Under Maintenance
-        </option>
-
-        <option value="Maintained"
-            <?= ($ticket['maintenanceStatus'] ?? '') === 'Maintained' ? 'selected' : '' ?>>
-            Maintained
-        </option>
-
-        <option value="Not Maintained"
-            <?= ($ticket['maintenanceStatus'] ?? '') === 'Not Maintained' ? 'selected' : '' ?>>
-            Not Maintained
-        </option>
-    </select>
-
-    <br><br>
-
-    <label><strong>Description</strong></label><br><br>
-
-    <textarea
-        name="maintenanceDescription"
-        placeholder="Enter maintenance details, work performed, or reason why maintenance was not done"
-        style="width:100%;padding:8px;min-height:120px;"
-    ><?= htmlspecialchars($ticket['maintenanceDescription'] ?? '') ?></textarea>
-</div>
         </div>
 
         <br>
 
-        <button type="submit"
-            style="background:#95298e;color:white;padding:12px;border:none;border-radius:8px;width:100%;font-weight:bold;cursor:pointer;">
-            Save Changes
-        </button>
+        <?php if(!$isLocked): ?>
+<button type="submit">Save Changes</button>
+<?php endif; ?>
+
+        <?php if($isLocked): ?>
+</fieldset>
+<?php endif; ?>
+
     </form>
 </div>
 
@@ -189,10 +264,7 @@ document.getElementById("ticketForm").addEventListener("submit", function(e) {
             alert(data.message || "Update failed.");
         }
     })
-    .catch(error => {
-        console.error(error);
-        alert("An error occurred.");
-    });
+    .catch(() => alert("Error occurred"));
 });
 </script>
 
